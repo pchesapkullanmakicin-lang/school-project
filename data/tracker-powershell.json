@@ -1,0 +1,182 @@
+﻿{
+    "admins":  [
+                   {
+                       "id":  "c16bbb47-7909-4b49-b020-fffe690fce86",
+                       "username":  "admin",
+                       "passwordHash":  "NQqOJEElgRA8Sl25RXs9DA==:KJYVW4lcq7qyP7eg89YFiThBhRUasOTYCMWNduMC3kA=",
+                       "createdAt":  "2026-05-07T17:59:04.2367251Z"
+                   }
+               ],
+    "users":  [
+                  {
+                      "id":  "537a227b-9506-455a-9f4e-4337f3873812",
+                      "displayName":  "Misafir",
+                      "color":  "#1f8a70",
+                      "isActive":  false,
+                      "createdAt":  "2026-05-08T18:55:11.9288286Z",
+                      "lastSeenAt":  "2026-05-08T18:55:19.6588464Z"
+                  },
+                  {
+                      "id":  "9e7fb898-7562-4fd4-956d-e20379f9014f",
+                      "displayName":  "Test Kullanici",
+                      "color":  "#1f8a70",
+                      "isActive":  false,
+                      "createdAt":  "2026-05-08T18:55:11.1603726Z",
+                      "lastSeenAt":  "2026-05-08T18:58:20.5285528Z"
+                  },
+                  {
+                      "id":  "188958",
+                      "displayName":  "Eymen",
+                      "color":  "#1f8a70",
+                      "isActive":  true,
+                      "createdAt":  "2026-05-08T19:05:34.2425798Z",
+                      "lastSeenAt":  "2026-05-08T19:05:48.8892232Z"
+                  }
+              ],
+    "locations":  [
+                      {
+                          "id":  "957edc15-5eae-42b9-a6db-4eaf9ab11f9c",
+                          "userId":  "9e7fb898-7562-4fd4-956d-e20379f9014f",
+                          "latitude":  41.0132,
+                          "longitude":  28.9494,
+                          "accuracy":  5000,
+                          "createdAt":  "2026-05-08T18:55:11.1603726Z"
+                      },
+                      {
+                          "id":  "bc106b73-7d09-436b-8ef9-692b650ed86c",
+                          "userId":  "537a227b-9506-455a-9f4e-4337f3873812",
+                          "latitude":  37.353,
+                          "longitude":  -121.9544,
+                          "accuracy":  20,
+                          "createdAt":  "2026-05-08T18:55:11.9288286Z"
+                      },
+                      {
+                          "id":  "c0694d4e-3eaa-4a1d-89f1-e91e0f27439f",
+                          "userId":  "9e7fb898-7562-4fd4-956d-e20379f9014f",
+                          "latitude":  41.029883343145869,
+                          "longitude":  29.001250897394737,
+                          "accuracy":  25,
+                          "createdAt":  "2026-05-08T18:57:46.3698582Z"
+                      },
+                      {
+                          "id":  "92887046-970b-4848-8b1e-9805be10e3bf",
+                          "userId":  "9e7fb898-7562-4fd4-956d-e20379f9014f",
+                          "latitude":  41.0055796697004,
+                          "longitude":  28.938422227532705,
+                          "accuracy":  25,
+                          "createdAt":  "2026-05-08T18:57:46.7675718Z"
+                      },
+                      {
+                          "id":  "27f2b3b2-2807-469c-b333-4f1517fe1524",
+                          "userId":  "9e7fb898-7562-4fd4-956d-e20379f9014f",
+                          "latitude":  40.974983917634532,
+                          "longitude":  28.955904924770913,
+                          "accuracy":  25,
+                          "createdAt":  "2026-05-08T18:57:48.0481092Z"
+                      },
+                      {
+                          "id":  "cd16c635-ad4a-42da-9423-c58e6bffa17d",
+                          "userId":  "9e7fb898-7562-4fd4-956d-e20379f9014f",
+                          "latitude":  40.987548520492354,
+                          "longitude":  28.960560677180816,
+                          "accuracy":  25,
+                          "createdAt":  "2026-05-08T18:57:48.6273092Z"
+                      },
+                      {
+                          "id":  "c57e5d25-6592-4a81-a7ab-7fa8a69e62c0",
+                          "userId":  "9e7fb898-7562-4fd4-956d-e20379f9014f",
+                          "latitude":  41.038813501404384,
+                          "longitude":  28.939497598047005,
+                          "accuracy":  25,
+                          "createdAt":  "2026-05-08T18:57:53.1915748Z"
+                      },
+                      {
+                          "id":  "53e1da75-a67e-4949-bff4-408053fc3cbe",
+                          "userId":  "9e7fb898-7562-4fd4-956d-e20379f9014f",
+                          "latitude":  40.982777359069225,
+                          "longitude":  28.975843172512221,
+                          "accuracy":  25,
+                          "createdAt":  "2026-05-08T18:57:54.9357487Z"
+                      },
+                      {
+                          "id":  "95841822-8185-40b1-b761-6e3d7d120960",
+                          "userId":  "9e7fb898-7562-4fd4-956d-e20379f9014f",
+                          "latitude":  40.976901044371154,
+                          "longitude":  28.94328513513074,
+                          "accuracy":  25,
+                          "createdAt":  "2026-05-08T18:57:58.3992963Z"
+                      },
+                      {
+                          "id":  "4208e1a9-9af5-4e60-9ca3-b12ef8d25bb0",
+                          "userId":  "9e7fb898-7562-4fd4-956d-e20379f9014f",
+                          "latitude":  40.971158336731108,
+                          "longitude":  28.976786586015663,
+                          "accuracy":  25,
+                          "createdAt":  "2026-05-08T18:57:59.4739530Z"
+                      },
+                      {
+                          "id":  "feefff0d-f9ca-4bc2-aa43-dd3217baf748",
+                          "userId":  "9e7fb898-7562-4fd4-956d-e20379f9014f",
+                          "latitude":  40.971158336731108,
+                          "longitude":  28.976786586015663,
+                          "accuracy":  25,
+                          "createdAt":  "2026-05-08T18:57:59.9307354Z"
+                      },
+                      {
+                          "id":  "62fe4044-9648-40ac-840b-993228ceb5a8",
+                          "userId":  "9e7fb898-7562-4fd4-956d-e20379f9014f",
+                          "latitude":  41.009777622610059,
+                          "longitude":  28.970385832110097,
+                          "accuracy":  25,
+                          "createdAt":  "2026-05-08T18:58:00.7300836Z"
+                      },
+                      {
+                          "id":  "33bb767d-cfc1-4cf7-92b2-4eda3023840f",
+                          "userId":  "9e7fb898-7562-4fd4-956d-e20379f9014f",
+                          "latitude":  40.984016904961017,
+                          "longitude":  28.956068880918011,
+                          "accuracy":  25,
+                          "createdAt":  "2026-05-08T18:58:00.9251334Z"
+                      },
+                      {
+                          "id":  "81fda7d8-5b4a-4217-b110-a8c3b3808d3f",
+                          "userId":  "9e7fb898-7562-4fd4-956d-e20379f9014f",
+                          "latitude":  41.032209642055435,
+                          "longitude":  28.951545494809466,
+                          "accuracy":  25,
+                          "createdAt":  "2026-05-08T18:58:01.1219273Z"
+                      },
+                      {
+                          "id":  "81c1daff-5d1d-46ea-8a1f-fc8a6faac404",
+                          "userId":  "9e7fb898-7562-4fd4-956d-e20379f9014f",
+                          "latitude":  40.987869438605784,
+                          "longitude":  28.967307328979111,
+                          "accuracy":  25,
+                          "createdAt":  "2026-05-08T18:58:01.3119347Z"
+                      },
+                      {
+                          "id":  "f52e1f7e-b52e-434f-b3ef-3b1fa7f09766",
+                          "userId":  "9e7fb898-7562-4fd4-956d-e20379f9014f",
+                          "latitude":  41.000657967642226,
+                          "longitude":  29.00678882141,
+                          "accuracy":  25,
+                          "createdAt":  "2026-05-08T18:58:01.5294720Z"
+                      },
+                      {
+                          "id":  "b2798db2-b203-45d8-8ded-288b35457799",
+                          "userId":  "9e7fb898-7562-4fd4-956d-e20379f9014f",
+                          "latitude":  40.999160834136056,
+                          "longitude":  28.945578892119119,
+                          "accuracy":  25,
+                          "createdAt":  "2026-05-08T18:58:01.7394028Z"
+                      },
+                      {
+                          "id":  "4d4c28e4-314c-4fbe-8fcb-8234a5fce2d1",
+                          "userId":  "188958",
+                          "latitude":  41.0132,
+                          "longitude":  28.9494,
+                          "accuracy":  5000,
+                          "createdAt":  "2026-05-08T19:05:38.8442063Z"
+                      }
+                  ]
+}

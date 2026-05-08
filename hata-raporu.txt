@@ -1,0 +1,25 @@
+Canli konum takip sistemi kontrol raporu 
+Tarih: Cum 08.05.2026 22:01:22,65 
+Klasor: C:\Users\eymen\Documents\Codex\2026-05-07\hey-selam-sen-plusm-s-n 
+ 
+PowerShell kontrol ediliyor... 
+C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+
+Major  Minor  Build  Revision
+-----  -----  -----  --------
+5      1      26100  8115    
+
+
+ 
+Sunucu baslatma denemesi... 
+
+Canli konum takip sistemi calisiyor.
+Site:  http://localhost:3000
+Admin: http://localhost:3000/admin
+
+Admin kullanici adi: admin
+Admin sifre: admin123
+
+Kapatmak icin bu pencereyi kapatabilir veya Ctrl+C yapabilirsin.
+
+^C

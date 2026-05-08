@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin Girisi</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="login-page">
+    <form id="adminLoginForm" class="login-box" method="post" action="/admin/login">
+      <p class="eyebrow">Yonetim</p>
+      <h1>Admin girisi</h1>
+      <label for="username">Kullanici adi</label>
+      <input id="username" name="username" autocomplete="username" required />
+      <label for="password">Sifre</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required />
+      <p class="login-error" id="loginError">Bilgiler hatali, tekrar dene.</p>
+      <button type="submit">Giris yap</button>
+    </form>
+    <script src="/static-store.js"></script>
+    <script>
+      const form = document.getElementById("adminLoginForm");
+      const error = document.getElementById("loginError");
+
+      async function tryServerLogin(formData) {
+        try {
+          const response = await fetch("/admin/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams(formData)
+          });
+
+          if (response.ok && new URL(response.url).pathname === "/admin") {
+            window.location.href = "/admin";
+            return true;
+          }
+        } catch {
+        }
+
+        return false;
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const formData = new FormData(form);
+
+        if (await tryServerLogin(formData)) {
+          return;
+        }
+
+        if (window.StaticTracker.loginAdmin(formData.get("username"), formData.get("password"))) {
+          window.location.href = "/admin.html";
+          return;
+        }
+
+        error.classList.add("show");
+      });
+
+      if (new URLSearchParams(window.location.search).get("error") === "1") {
+        error.classList.add("show");
+      }
+    </script>
+  </body>
+</html>

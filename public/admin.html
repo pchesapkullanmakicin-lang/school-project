@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin Paneli</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="admin-shell">
+      <header class="admin-header">
+        <div>
+          <p class="eyebrow">Canli konum</p>
+          <h1>Admin paneli</h1>
+        </div>
+        <form id="adminLogoutForm" method="post" action="/admin/logout">
+          <button id="clearLocations" class="ghost-button" type="button">Konumlari temizle</button>
+          <button class="ghost-button" type="submit">Cikis</button>
+        </form>
+      </header>
+
+      <section class="stats-grid">
+        <article>
+          <span>Aktif</span>
+          <strong id="activeUsers">0</strong>
+        </article>
+        <article>
+          <span>Toplam kullanici</span>
+          <strong id="totalUsers">0</strong>
+        </article>
+        <article>
+          <span>Konum kaydi</span>
+          <strong id="totalLocations">0</strong>
+        </article>
+      </section>
+
+      <section class="admin-layout">
+        <div id="adminMap"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kullanici</th>
+                <th>Durum</th>
+                <th>Son gorulme</th>
+                <th>Konum</th>
+                <th>Kontrol</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsers"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static-store.js"></script>
+    <script src="/admin.js"></script>
+  </body>
+</html>

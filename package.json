@@ -1,0 +1,10 @@
+{
+  "name": "live-location-tracker",
+  "version": "1.0.0",
+  "description": "Canli konum takip sistemi ve admin paneli",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node src/server.js",
+    "start": "node src/server.js"
+  }
+}

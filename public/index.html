@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Canli Konum Takip</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <section id="entryScreen" class="entry-screen">
+      <div class="entry-panel">
+        <p class="eyebrow">Canli takip</p>
+        <h1>Giris secimi</h1>
+
+        <div class="role-switch" aria-label="Rol secimi">
+          <button id="userRoleButton" class="role-button active" type="button">Kullanici</button>
+          <button id="adminRoleButton" class="role-button" type="button">Admin</button>
+        </div>
+
+        <form id="userEntryForm" class="entry-form">
+          <label for="entryUserId">Kullanici ID</label>
+          <input id="entryUserId" name="userId" maxlength="40" placeholder="Orn. 1001" autocomplete="username" required />
+
+          <label for="entryFullName">Isim soyisim</label>
+          <input id="entryFullName" name="displayName" maxlength="64" placeholder="Orn. Deniz Kaya" autocomplete="name" required />
+
+          <label for="entryColor">Harita rengi</label>
+          <input id="entryColor" name="color" type="color" value="#1f8a70" />
+
+          <button type="submit">Kullanici olarak devam et</button>
+        </form>
+
+        <form id="adminEntryForm" class="entry-form is-hidden" method="post" action="/admin/login">
+          <label for="adminUsername">Admin kullanici adi</label>
+          <input id="adminUsername" name="username" autocomplete="username" required />
+
+          <label for="adminPassword">Admin sifre</label>
+          <input id="adminPassword" name="password" type="password" autocomplete="current-password" required />
+
+          <p class="login-error" id="entryAdminError">Admin bilgileri hatali.</p>
+          <button type="submit">Admin paneline gir</button>
+        </form>
+      </div>
+    </section>
+
+    <main id="appShell" class="app-shell is-hidden">
+      <section class="map-area">
+        <div id="map"></div>
+        <div class="topbar">
+          <div>
+            <p class="eyebrow">Canli takip</p>
+            <h1>Konum paneli</h1>
+          </div>
+          <button id="changeRole" class="admin-link" type="button">Cikis</button>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <div class="profile-box">
+          <span>Kullanici</span>
+          <strong id="currentUserName">-</strong>
+          <small id="currentUserId">-</small>
+        </div>
+
+        <form id="joinForm" class="join-form">
+          <label for="color">Harita rengi</label>
+          <input id="color" name="color" type="color" value="#1f8a70" />
+
+          <button type="submit">Konumumu paylas</button>
+          <button id="demoLocation" class="secondary-button" type="button">Test konumu gonder</button>
+        </form>
+
+        <div class="status" id="status">Baslamak icin konum paylasimini ac.</div>
+
+        <section>
+          <div class="section-heading">
+            <h2>Aktif kullanicilar</h2>
+            <span id="userCount">0</span>
+          </div>
+          <ul id="userList" class="user-list"></ul>
+        </section>
+      </aside>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static-store.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
