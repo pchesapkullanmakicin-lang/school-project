@@ -10,7 +10,8 @@ fs.mkdirSync(dataDir, { recursive: true });
 const initialState = {
   admins: [],
   users: {},
-  locations: []
+  locations: [],
+  supportRequests: []
 };
 
 function readState() {
@@ -19,7 +20,12 @@ function readState() {
     return structuredClone(initialState);
   }
 
-  return JSON.parse(fs.readFileSync(dbPath, "utf8"));
+  const state = JSON.parse(fs.readFileSync(dbPath, "utf8"));
+  state.admins ||= [];
+  state.users ||= {};
+  state.locations ||= [];
+  state.supportRequests ||= [];
+  return state;
 }
 
 function writeState(state) {
@@ -32,6 +38,10 @@ function hashPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
 }
 
 function verifyPassword(password, storedHash) {
+  if (!storedHash) {
+    return false;
+  }
+
   const [salt, hash] = storedHash.split(":");
   const candidate = hashPassword(password, salt).split(":")[1];
   return crypto.timingSafeEqual(Buffer.from(hash, "hex"), Buffer.from(candidate, "hex"));
@@ -62,6 +72,7 @@ function upsertUser(user) {
     id: user.id,
     displayName: user.displayName,
     color: user.color,
+    passwordHash: existing?.passwordHash,
     isActive: true,
     createdAt: existing?.createdAt || now,
     lastSeenAt: now
@@ -70,11 +81,70 @@ function upsertUser(user) {
   writeState(state);
 }
 
+function registerUser(user) {
+  const state = readState();
+  const now = new Date().toISOString();
+  const existing = state.users[user.id];
+
+  if (existing?.passwordHash) {
+    return { ok: false, error: "Bu ID kullaniliyor" };
+  }
+
+  state.users[user.id] = {
+    id: user.id,
+    displayName: user.displayName,
+    color: user.color,
+    passwordHash: hashPassword(user.password),
+    isActive: true,
+    createdAt: existing?.createdAt || now,
+    lastSeenAt: now
+  };
+
+  writeState(state);
+
+  return {
+    ok: true,
+    userId: user.id,
+    displayName: user.displayName,
+    color: user.color
+  };
+}
+
+function loginUser(userId, password) {
+  const state = readState();
+  const user = state.users[userId];
+
+  if (!user || !verifyPassword(password, user.passwordHash)) {
+    return { ok: false, error: "Giris basarisiz" };
+  }
+
+  user.isActive = true;
+  user.lastSeenAt = new Date().toISOString();
+  writeState(state);
+
+  return {
+    ok: true,
+    userId: user.id,
+    displayName: user.displayName,
+    color: user.color
+  };
+}
+
 function markUserInactive(userId) {
   const state = readState();
 
   if (state.users[userId]) {
     state.users[userId].isActive = false;
+    state.users[userId].lastSeenAt = new Date().toISOString();
+    writeState(state);
+  }
+}
+
+function markUserActive(userId) {
+  const state = readState();
+
+  if (state.users[userId]) {
+    state.users[userId].isActive = true;
     state.users[userId].lastSeenAt = new Date().toISOString();
     writeState(state);
   }
@@ -91,6 +161,39 @@ function clearLocations() {
   const state = readState();
   state.locations = [];
   writeState(state);
+}
+
+function createSupportRequest({ userId, message }) {
+  const state = readState();
+  const request = {
+    id: crypto.randomUUID(),
+    userId,
+    message: String(message || "").trim().slice(0, 1000),
+    status: "open",
+    createdAt: new Date().toISOString(),
+    resolvedAt: null
+  };
+
+  state.supportRequests.push(request);
+  writeState(state);
+  return request;
+}
+
+function resolveSupportRequest(requestId) {
+  const state = readState();
+  const request = state.supportRequests.find((item) => item.id === requestId);
+
+  if (request) {
+    request.status = "resolved";
+    request.resolvedAt = new Date().toISOString();
+    writeState(state);
+  }
+}
+
+function getSupportRequests() {
+  return readState().supportRequests
+    .slice()
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 }
 
 function saveLocation(location) {
@@ -170,10 +273,16 @@ function findAdmin(username) {
 
 module.exports = {
   seedAdmin,
+  registerUser,
+  loginUser,
   upsertUser,
   markUserInactive,
+  markUserActive,
   deleteUser,
   clearLocations,
+  createSupportRequest,
+  resolveSupportRequest,
+  getSupportRequests,
   saveLocation,
   getLatestLocations,
   getStats,

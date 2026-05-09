@@ -18,18 +18,40 @@
           <button id="adminRoleButton" class="role-button" type="button">Admin</button>
         </div>
 
-        <form id="userEntryForm" class="entry-form">
-          <label for="entryUserId">Kullanici ID</label>
-          <input id="entryUserId" name="userId" maxlength="40" placeholder="Orn. 1001" autocomplete="username" required />
+        <div id="userAuthPanel" class="entry-form">
+          <div class="auth-switch" aria-label="Kullanici islemi">
+            <button id="loginModeButton" class="role-button active" type="button">Giris yap</button>
+            <button id="registerModeButton" class="role-button" type="button">Kayit ol</button>
+          </div>
 
-          <label for="entryFullName">Isim soyisim</label>
-          <input id="entryFullName" name="displayName" maxlength="64" placeholder="Orn. Deniz Kaya" autocomplete="name" required />
+          <form id="userLoginForm" class="entry-form">
+            <label for="loginUserId">Kullanici ID</label>
+            <input id="loginUserId" name="userId" maxlength="40" placeholder="Orn. 1001" autocomplete="username" required />
 
-          <label for="entryColor">Harita rengi</label>
-          <input id="entryColor" name="color" type="color" value="#1f8a70" />
+            <label for="loginPassword">Sifre</label>
+            <input id="loginPassword" name="password" type="password" autocomplete="current-password" required />
 
-          <button type="submit">Kullanici olarak devam et</button>
-        </form>
+            <p class="login-error" id="userLoginError">Kullanici ID veya sifre hatali.</p>
+            <button type="submit">Giris yap</button>
+          </form>
+
+          <form id="userRegisterForm" class="entry-form is-hidden">
+            <label for="registerUserId">Kullanici ID</label>
+            <input id="registerUserId" name="userId" maxlength="40" placeholder="Orn. 1001" autocomplete="username" required />
+
+            <label for="registerFullName">Isim soyisim</label>
+            <input id="registerFullName" name="displayName" maxlength="64" placeholder="Orn. Deniz Kaya" autocomplete="name" required />
+
+            <label for="registerPassword">Sifre</label>
+            <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="4" required />
+
+            <label for="registerColor">Harita rengi</label>
+            <input id="registerColor" name="color" type="color" value="#1f8a70" />
+
+            <p class="login-error" id="userRegisterError">Bu ID kullaniliyor veya bilgiler eksik.</p>
+            <button type="submit">Kayit ol ve giris yap</button>
+          </form>
+        </div>
 
         <form id="adminEntryForm" class="entry-form is-hidden" method="post" action="/admin/login">
           <label for="adminUsername">Admin kullanici adi</label>
@@ -73,6 +95,12 @@
 
         <div class="status" id="status">Baslamak icin konum paylasimini ac.</div>
 
+        <form id="supportForm" class="join-form">
+          <label for="supportMessage">Destek talebi</label>
+          <textarea id="supportMessage" name="message" rows="4" placeholder="Sorununu yaz" required></textarea>
+          <button class="secondary-button" type="submit">Destek talebi gonder</button>
+        </form>
+
         <section>
           <div class="section-heading">
             <h2>Aktif kullanicilar</h2>
@@ -84,7 +112,7 @@
     </main>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="/static-store.js"></script>
+    <script src="/config.js"></script>
     <script src="/app.js"></script>
   </body>
 </html>

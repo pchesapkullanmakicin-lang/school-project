@@ -1,3 +1,6 @@
+const API_BASE_URL = (window.API_BASE_URL || "https://school-project-dahu.onrender.com").replace(/\/$/, "");
+const ADMIN_TOKEN_KEY = "liveLocationAdminToken";
+
 const adminMap = L.map("adminMap", { zoomControl: false }).setView([39.0, 35.0], 6);
 const adminMarkers = new Map();
 
@@ -13,6 +16,47 @@ const totalLocations = document.getElementById("totalLocations");
 const adminUsers = document.getElementById("adminUsers");
 const clearLocations = document.getElementById("clearLocations");
 const adminLogoutForm = document.getElementById("adminLogoutForm");
+const supportRequests = document.getElementById("supportRequests");
+const supportCount = document.getElementById("supportCount");
+
+function apiUrl(path) {
+  return `${API_BASE_URL}${path}`;
+}
+
+function adminToken() {
+  return sessionStorage.getItem(ADMIN_TOKEN_KEY);
+}
+
+async function requestAdmin(path, options = {}) {
+  const token = adminToken();
+  if (!token) {
+    window.location.href = "/";
+    return null;
+  }
+
+  const response = await fetch(apiUrl(path), {
+    method: options.method || "GET",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined
+  });
+  const contentType = response.headers.get("content-type") || "";
+  const data = contentType.includes("application/json") ? await response.json() : null;
+
+  if (!response.ok || data?.ok === false) {
+    if (response.status === 401 || response.status === 403) {
+      sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+      window.location.href = "/";
+      return null;
+    }
+
+    throw new Error(data?.error || "Istek basarisiz");
+  }
+
+  return data;
+}
 
 function markerIcon(color, isActive) {
   return L.divIcon({
@@ -64,7 +108,9 @@ function renderAdminUsers(users) {
       <td>${formatDate(user.lastSeenAt)}</td>
       <td>${Number.isFinite(user.latitude) ? `${user.latitude.toFixed(5)}, ${user.longitude.toFixed(5)}` : "-"}</td>
       <td class="actions-cell">
-        <button class="mini-button" data-action="deactivate" data-user-id="${user.id}" type="button">Pasife al</button>
+        <button class="mini-button" data-action="${user.isActive ? "deactivate" : "activate"}" data-user-id="${user.id}" type="button">
+          ${user.isActive ? "Pasife al" : "Aktife al"}
+        </button>
         <button class="mini-button danger" data-action="delete" data-user-id="${user.id}" type="button">Sil</button>
       </td>
     `;
@@ -80,65 +126,44 @@ function renderAdminUsers(users) {
   }
 }
 
+function renderSupportRequests(requests = []) {
+  supportCount.textContent = requests.filter((request) => request.status !== "resolved").length;
+  supportRequests.innerHTML = "";
+
+  if (requests.length === 0) {
+    const empty = document.createElement("li");
+    empty.innerHTML = "<p>Destek talebi yok.</p>";
+    supportRequests.appendChild(empty);
+    return;
+  }
+
+  requests.forEach((request) => {
+    const item = document.createElement("li");
+    item.innerHTML = `
+      <small>ID: ${escapeHtml(request.userId)} - ${formatDate(request.createdAt)}</small>
+      <p>${escapeHtml(request.message)}</p>
+      <div class="actions-cell">
+        <span class="pill ${request.status === "resolved" ? "offline" : "online"}">${request.status === "resolved" ? "Cozuldu" : "Acik"}</span>
+        ${request.status === "resolved" ? "" : `<button class="mini-button" data-support-id="${request.id}" type="button">Cozuldu</button>`}
+      </div>
+    `;
+    supportRequests.appendChild(item);
+  });
+}
+
 function applyDashboard(dashboard) {
   activeUsers.textContent = dashboard.stats.activeUsers;
   totalUsers.textContent = dashboard.stats.totalUsers;
   totalLocations.textContent = dashboard.stats.totalLocations;
-  renderAdminUsers(dashboard.users);
-}
-
-async function postAdmin(url, payload = {}) {
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-
-    if (response.ok && (response.headers.get("content-type") || "").includes("application/json")) {
-      return response.json();
-    }
-  } catch {
-  }
-
-  if (!window.StaticTracker.isAdminLoggedIn()) {
-    window.location.href = "/";
-    return null;
-  }
-
-  if (url === "/admin/api/users/deactivate") {
-    window.StaticTracker.deactivateUser(payload.userId);
-  }
-
-  if (url === "/admin/api/users/delete") {
-    window.StaticTracker.deleteUser(payload.userId);
-  }
-
-  if (url === "/admin/api/locations/clear") {
-    window.StaticTracker.clearLocations();
-  }
-
-  return window.StaticTracker.dashboard();
+  renderAdminUsers(dashboard.users || []);
+  renderSupportRequests(dashboard.supportRequests || []);
 }
 
 async function refreshDashboard() {
-  try {
-    const response = await fetch("/admin/api/dashboard");
-
-    if (response.ok && (response.headers.get("content-type") || "").includes("application/json")) {
-      const dashboard = await response.json();
-      applyDashboard(dashboard);
-      return;
-    }
-  } catch {
+  const dashboard = await requestAdmin("/admin/api/dashboard");
+  if (dashboard) {
+    applyDashboard(dashboard);
   }
-
-  if (!window.StaticTracker.isAdminLoggedIn()) {
-    window.location.href = "/";
-    return;
-  }
-
-  applyDashboard(window.StaticTracker.dashboard());
 }
 
 adminUsers.addEventListener("click", async (event) => {
@@ -151,8 +176,28 @@ adminUsers.addEventListener("click", async (event) => {
     return;
   }
 
-  const endpoint = action === "delete" ? "/admin/api/users/delete" : "/admin/api/users/deactivate";
-  const dashboard = await postAdmin(endpoint, { userId });
+  const endpoints = {
+    activate: "/admin/api/users/activate",
+    deactivate: "/admin/api/users/deactivate",
+    delete: "/admin/api/users/delete"
+  };
+  const endpoint = endpoints[action];
+  if (!endpoint) return;
+
+  const dashboard = await requestAdmin(endpoint, { method: "POST", body: { userId } });
+  if (dashboard) {
+    applyDashboard(dashboard);
+  }
+});
+
+supportRequests.addEventListener("click", async (event) => {
+  const button = event.target.closest("button[data-support-id]");
+  if (!button) return;
+
+  const dashboard = await requestAdmin("/admin/api/support/resolve", {
+    method: "POST",
+    body: { requestId: button.dataset.supportId }
+  });
 
   if (dashboard) {
     applyDashboard(dashboard);
@@ -164,24 +209,17 @@ clearLocations.addEventListener("click", async () => {
     return;
   }
 
-  const dashboard = await postAdmin("/admin/api/locations/clear");
-
+  const dashboard = await requestAdmin("/admin/api/locations/clear", { method: "POST" });
   if (dashboard) {
     applyDashboard(dashboard);
   }
 });
 
-adminLogoutForm.addEventListener("submit", async (event) => {
+adminLogoutForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  window.StaticTracker.logoutAdmin();
-
-  try {
-    await fetch("/admin/logout", { method: "POST" });
-  } catch {
-  }
-
+  sessionStorage.removeItem(ADMIN_TOKEN_KEY);
   window.location.href = "/";
 });
 
 refreshDashboard();
-setInterval(refreshDashboard, 2000);
+setInterval(() => refreshDashboard().catch(() => {}), 2000);

@@ -17,43 +17,37 @@
       <p class="login-error" id="loginError">Bilgiler hatali, tekrar dene.</p>
       <button type="submit">Giris yap</button>
     </form>
-    <script src="/static-store.js"></script>
+    <script src="/config.js"></script>
     <script>
+      const API_BASE_URL = (window.API_BASE_URL || "https://school-project-dahu.onrender.com").replace(/\/$/, "");
+      const ADMIN_TOKEN_KEY = "liveLocationAdminToken";
       const form = document.getElementById("adminLoginForm");
       const error = document.getElementById("loginError");
-
-      async function tryServerLogin(formData) {
-        try {
-          const response = await fetch("/admin/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: new URLSearchParams(formData)
-          });
-
-          if (response.ok && new URL(response.url).pathname === "/admin") {
-            window.location.href = "/admin";
-            return true;
-          }
-        } catch {
-        }
-
-        return false;
-      }
 
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
         const formData = new FormData(form);
+        error.classList.remove("show");
 
-        if (await tryServerLogin(formData)) {
-          return;
-        }
-
-        if (window.StaticTracker.loginAdmin(formData.get("username"), formData.get("password"))) {
+        try {
+          const response = await fetch(`${API_BASE_URL}/admin/api/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              username: formData.get("username"),
+              password: formData.get("password")
+            })
+          });
+          const result = await response.json();
+          if (!response.ok || result.ok === false) {
+            throw new Error(result.error || "Giris basarisiz");
+          }
+          sessionStorage.setItem(ADMIN_TOKEN_KEY, result.token);
           window.location.href = "/admin.html";
           return;
+        } catch {
+          error.classList.add("show");
         }
-
-        error.classList.add("show");
       });
 
       if (new URLSearchParams(window.location.search).get("error") === "1") {

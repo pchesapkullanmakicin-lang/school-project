@@ -132,11 +132,65 @@ function Upsert-User {
     id = $UserId
     displayName = $DisplayName
     color = $Color
+    passwordHash = if ($existing.Count -gt 0) { $existing[0].passwordHash } else { $null }
     isActive = $true
     createdAt = $createdAt
     lastSeenAt = $now
   }
   Save-State $state
+}
+
+function Register-User {
+  param([string]$UserId, [string]$DisplayName, [string]$Password, [string]$Color)
+
+  $state = Read-State
+  $now = (Get-Date).ToUniversalTime().ToString("o")
+  $existing = @($state.users | Where-Object { $_.id -eq $UserId } | Select-Object -First 1)
+
+  if ($existing.Count -gt 0 -and $existing[0].passwordHash) {
+    return [pscustomobject]@{ ok = $false; error = "Bu ID kullaniliyor" }
+  }
+
+  $state.users = @($state.users | Where-Object { $_.id -ne $UserId })
+  $state.users = @($state.users) + [pscustomobject]@{
+    id = $UserId
+    displayName = $DisplayName
+    color = $Color
+    passwordHash = New-PasswordHash -Password $Password
+    isActive = $true
+    createdAt = if ($existing.Count -gt 0) { $existing[0].createdAt } else { $now }
+    lastSeenAt = $now
+  }
+  Save-State $state
+
+  [pscustomobject]@{
+    ok = $true
+    userId = $UserId
+    displayName = $DisplayName
+    color = $Color
+  }
+}
+
+function Login-User {
+  param([string]$UserId, [string]$Password)
+
+  $state = Read-State
+  $user = @($state.users | Where-Object { $_.id -eq $UserId } | Select-Object -First 1)
+
+  if ($user.Count -eq 0 -or -not $user[0].passwordHash -or -not (Test-Password -Password $Password -StoredHash $user[0].passwordHash)) {
+    return [pscustomobject]@{ ok = $false; error = "Giris basarisiz" }
+  }
+
+  $user[0].isActive = $true
+  $user[0].lastSeenAt = (Get-Date).ToUniversalTime().ToString("o")
+  Save-State $state
+
+  [pscustomobject]@{
+    ok = $true
+    userId = $user[0].id
+    displayName = $user[0].displayName
+    color = $user[0].color
+  }
 }
 
 function Mark-UserInactive {
@@ -149,6 +203,22 @@ function Mark-UserInactive {
   foreach ($user in $state.users) {
     if ($user.id -eq $UserId) {
       $user.isActive = $false
+      $user.lastSeenAt = $now
+    }
+  }
+  Save-State $state
+}
+
+function Mark-UserActive {
+  param([string]$UserId)
+
+  if (-not $UserId) { return }
+
+  $state = Read-State
+  $now = (Get-Date).ToUniversalTime().ToString("o")
+  foreach ($user in $state.users) {
+    if ($user.id -eq $UserId) {
+      $user.isActive = $true
       $user.lastSeenAt = $now
     }
   }
@@ -521,6 +591,48 @@ function Handle-Request {
     return
   }
 
+  if ($Request.Method -eq "POST" -and $Request.Path -eq "/api/register") {
+    $headers = @{}
+    $body = Get-BodyObject $Request
+    $userId = Sanitize-UserId (Get-BodyValue -Body $body -Name "userId")
+    $displayName = Sanitize-DisplayName (Get-BodyValue -Body $body -Name "displayName")
+    $password = [string](Get-BodyValue -Body $body -Name "password")
+    $color = [string](Get-BodyValue -Body $body -Name "color" -Default "#1f8a70")
+    if ($color -notmatch "^#[0-9a-fA-F]{6}$") { $color = "#1f8a70" }
+
+    if (-not $userId -or -not $displayName -or $password.Length -lt 4) {
+      Send-Json -Client $Client -Data ([pscustomobject]@{ ok = $false; error = "Kayit bilgileri eksik" }) -Status 400
+      return
+    }
+
+    $result = Register-User -UserId $userId -DisplayName $displayName -Password $password -Color $color
+    if (-not $result.ok) {
+      Send-Json -Client $Client -Data $result -Status 409
+      return
+    }
+
+    $headers["Set-Cookie"] = "visitorId=$userId; Path=/; SameSite=Lax; Max-Age=31536000"
+    Send-Json -Client $Client -Data $result -Headers $headers
+    return
+  }
+
+  if ($Request.Method -eq "POST" -and $Request.Path -eq "/api/login") {
+    $headers = @{}
+    $body = Get-BodyObject $Request
+    $userId = Sanitize-UserId (Get-BodyValue -Body $body -Name "userId")
+    $password = [string](Get-BodyValue -Body $body -Name "password")
+    $result = Login-User -UserId $userId -Password $password
+
+    if (-not $result.ok) {
+      Send-Json -Client $Client -Data $result -Status 401
+      return
+    }
+
+    $headers["Set-Cookie"] = "visitorId=$userId; Path=/; SameSite=Lax; Max-Age=31536000"
+    Send-Json -Client $Client -Data $result -Headers $headers
+    return
+  }
+
   if ($Request.Method -eq "POST" -and $Request.Path -eq "/api/join") {
     $headers = @{}
     $body = Get-BodyObject $Request
@@ -625,6 +737,22 @@ function Handle-Request {
 
     $body = Get-BodyObject $Request
     Mark-UserInactive -UserId ([string](Get-BodyValue -Body $body -Name "userId"))
+    Send-Json -Client $Client -Data ([pscustomobject]@{
+      ok = $true
+      stats = Get-Stats
+      users = @(Get-LatestLocations -IncludeInactive $true)
+    })
+    return
+  }
+
+  if ($Request.Method -eq "POST" -and $Request.Path -eq "/admin/api/users/activate") {
+    if (-not (Test-AdminSession $Request)) {
+      Send-Redirect -Client $Client -Location "/admin/login"
+      return
+    }
+
+    $body = Get-BodyObject $Request
+    Mark-UserActive -UserId ([string](Get-BodyValue -Body $body -Name "userId"))
     Send-Json -Client $Client -Data ([pscustomobject]@{
       ok = $true
       stats = Get-Stats

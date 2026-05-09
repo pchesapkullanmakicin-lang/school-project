@@ -4,10 +4,16 @@ const path = require("path");
 const crypto = require("crypto");
 const {
   seedAdmin,
+  registerUser,
+  loginUser,
   upsertUser,
   markUserInactive,
+  markUserActive,
   deleteUser,
   clearLocations,
+  createSupportRequest,
+  resolveSupportRequest,
+  getSupportRequests,
   saveLocation,
   getLatestLocations,
   getStats,
@@ -18,6 +24,7 @@ const {
 const port = process.env.PORT || 3000;
 const publicDir = path.join(__dirname, "..", "public");
 const sessions = new Map();
+const adminTokens = new Map();
 
 seedAdmin();
 
@@ -34,8 +41,17 @@ function parseCookies(req) {
   );
 }
 
+function withCors(headers = {}) {
+  return {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    ...headers
+  };
+}
+
 function send(res, status, body, headers = {}) {
-  res.writeHead(status, headers);
+  res.writeHead(status, withCors(headers));
   res.end(body);
 }
 
@@ -94,6 +110,31 @@ function getAdminSession(req) {
   return cookies.adminSession ? sessions.get(cookies.adminSession) : null;
 }
 
+function getAdminTokenSession(req) {
+  const authorization = req.headers.authorization || "";
+  const [scheme, token] = authorization.split(" ");
+
+  if (scheme !== "Bearer" || !token) {
+    return null;
+  }
+
+  return adminTokens.get(token) || null;
+}
+
+function createAdminToken(admin) {
+  const token = crypto.randomUUID();
+  adminTokens.set(token, {
+    adminId: admin.id,
+    username: admin.username,
+    createdAt: Date.now()
+  });
+  return token;
+}
+
+function isAdminAuthorized(req) {
+  return Boolean(getAdminSession(req) || getAdminTokenSession(req));
+}
+
 function requireAdmin(req, res) {
   if (getAdminSession(req)) {
     return true;
@@ -101,6 +142,23 @@ function requireAdmin(req, res) {
 
   redirect(res, "/admin/login");
   return false;
+}
+
+function requireAdminApi(req, res) {
+  if (isAdminAuthorized(req)) {
+    return true;
+  }
+
+  sendJson(res, { ok: false, error: "Yetkisiz" }, 401);
+  return false;
+}
+
+function dashboardPayload() {
+  return {
+    stats: getStats(),
+    users: getLatestLocations({ includeInactive: true }).map(publicUserPayload),
+    supportRequests: getSupportRequests()
+  };
 }
 
 function serveFile(res, fileName) {
@@ -157,6 +215,11 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host}`);
 
+    if (req.method === "OPTIONS") {
+      send(res, 204, "");
+      return;
+    }
+
     if (req.method === "GET" && url.pathname === "/") {
       serveFile(res, "index.html");
       return;
@@ -164,6 +227,44 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && url.pathname === "/api/locations") {
       sendJson(res, getLatestLocations().map(publicUserPayload));
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/register") {
+      const body = await parseBody(req);
+      const userId = sanitizeUserId(body.userId);
+      const displayName = sanitizeDisplayName(body.displayName);
+      const password = String(body.password || "");
+      const color = /^#[0-9a-f]{6}$/i.test(body.color || "") ? body.color : "#1f8a70";
+
+      if (!userId || !displayName || password.length < 4) {
+        sendJson(res, { ok: false, error: "Kayit bilgileri eksik" }, 400);
+        return;
+      }
+
+      const result = registerUser({ id: userId, displayName, password, color });
+      if (!result.ok) {
+        sendJson(res, result, 409);
+        return;
+      }
+
+      setUserIdCookie(res, userId);
+      sendJson(res, result);
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/login") {
+      const body = await parseBody(req);
+      const userId = sanitizeUserId(body.userId);
+      const result = loginUser(userId, String(body.password || ""));
+
+      if (!result.ok) {
+        sendJson(res, result, 401);
+        return;
+      }
+
+      setUserIdCookie(res, userId);
+      sendJson(res, result);
       return;
     }
 
@@ -187,7 +288,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && url.pathname === "/api/location") {
       const body = await parseBody(req);
-      const userId = getUserId(req, res);
+      const userId = sanitizeUserId(body.userId) || getUserId(req, res);
       const latitude = Number(body.latitude);
       const longitude = Number(body.longitude);
       const accuracy = body.accuracy == null ? null : Number(body.accuracy);
@@ -214,8 +315,24 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && url.pathname === "/api/leave") {
-      markUserInactive(getUserId(req, res));
+      const body = await parseBody(req);
+      markUserInactive(sanitizeUserId(body.userId) || getUserId(req, res));
       sendJson(res, { ok: true });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/support") {
+      const body = await parseBody(req);
+      const userId = sanitizeUserId(body.userId);
+      const message = String(body.message || "").trim();
+
+      if (!userId || !message) {
+        sendJson(res, { ok: false, error: "Destek talebi eksik" }, 400);
+        return;
+      }
+
+      const request = createSupportRequest({ userId, message });
+      sendJson(res, { ok: true, request });
       return;
     }
 
@@ -240,6 +357,23 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (req.method === "POST" && url.pathname === "/admin/api/login") {
+      const body = await parseBody(req);
+      const admin = findAdmin(body.username || "");
+
+      if (!admin || !verifyPassword(body.password || "", admin.passwordHash)) {
+        sendJson(res, { ok: false, error: "Admin bilgileri hatali" }, 401);
+        return;
+      }
+
+      sendJson(res, {
+        ok: true,
+        token: createAdminToken(admin),
+        username: admin.username
+      });
+      return;
+    }
+
     if (req.method === "POST" && url.pathname === "/admin/logout") {
       const cookies = parseCookies(req);
       if (cookies.adminSession) {
@@ -257,46 +391,47 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "GET" && url.pathname === "/admin/api/dashboard") {
-      if (!requireAdmin(req, res)) return;
-      sendJson(res, {
-        stats: getStats(),
-        users: getLatestLocations({ includeInactive: true }).map(publicUserPayload)
-      });
+      if (!requireAdminApi(req, res)) return;
+      sendJson(res, dashboardPayload());
       return;
     }
 
     if (req.method === "POST" && url.pathname === "/admin/api/users/deactivate") {
-      if (!requireAdmin(req, res)) return;
+      if (!requireAdminApi(req, res)) return;
       const body = await parseBody(req);
       markUserInactive(String(body.userId || ""));
-      sendJson(res, {
-        ok: true,
-        stats: getStats(),
-        users: getLatestLocations({ includeInactive: true }).map(publicUserPayload)
-      });
+      sendJson(res, { ok: true, ...dashboardPayload() });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/admin/api/users/activate") {
+      if (!requireAdminApi(req, res)) return;
+      const body = await parseBody(req);
+      markUserActive(String(body.userId || ""));
+      sendJson(res, { ok: true, ...dashboardPayload() });
       return;
     }
 
     if (req.method === "POST" && url.pathname === "/admin/api/users/delete") {
-      if (!requireAdmin(req, res)) return;
+      if (!requireAdminApi(req, res)) return;
       const body = await parseBody(req);
       deleteUser(String(body.userId || ""));
-      sendJson(res, {
-        ok: true,
-        stats: getStats(),
-        users: getLatestLocations({ includeInactive: true }).map(publicUserPayload)
-      });
+      sendJson(res, { ok: true, ...dashboardPayload() });
       return;
     }
 
     if (req.method === "POST" && url.pathname === "/admin/api/locations/clear") {
-      if (!requireAdmin(req, res)) return;
+      if (!requireAdminApi(req, res)) return;
       clearLocations();
-      sendJson(res, {
-        ok: true,
-        stats: getStats(),
-        users: getLatestLocations({ includeInactive: true }).map(publicUserPayload)
-      });
+      sendJson(res, { ok: true, ...dashboardPayload() });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/admin/api/support/resolve") {
+      if (!requireAdminApi(req, res)) return;
+      const body = await parseBody(req);
+      resolveSupportRequest(String(body.requestId || ""));
+      sendJson(res, { ok: true, ...dashboardPayload() });
       return;
     }
 

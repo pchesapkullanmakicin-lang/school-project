@@ -23,7 +23,8 @@ body {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
 }
 
@@ -57,6 +58,16 @@ input {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 0 12px;
+  background: #fff;
+}
+
+textarea {
+  width: 100%;
+  min-height: 92px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
   background: #fff;
 }
 
@@ -97,7 +108,8 @@ label {
   line-height: 1.05;
 }
 
-.role-switch {
+.role-switch,
+.auth-switch {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
@@ -293,6 +305,37 @@ label {
   margin: 14px 0 0;
   padding: 0;
   list-style: none;
+}
+
+.support-section {
+  display: grid;
+  gap: 14px;
+}
+
+.support-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.support-list li {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+  background: #fff;
+}
+
+.support-list p {
+  margin: 0;
+  color: var(--text);
+}
+
+.support-list small {
+  color: var(--muted);
 }
 
 .user-list li {
